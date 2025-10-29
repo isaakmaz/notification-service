@@ -1,6 +1,6 @@
 package com.example.notificationservice.kafka;
 
-import com.example.notificationservice.dto.UserEventDto;
+import com.example.notificationservice.dto.EmailNotificationDto;
 import com.example.notificationservice.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,31 +18,14 @@ public class KafkaConsumerService {
         this.emailService = emailService;
     }
 
-    // Метод будет вызван, когда в топик придет новое сообщение.
-    @KafkaListener(topics = "user-events", groupId = "notification-group")
-    public void consumeUserEvent(UserEventDto event) {
-        log.info("Получено событие из Kafka: {}", event);
+    @KafkaListener(topics = "email-notifications", groupId = "notification-group")
+    public void consumeEmailNotification(EmailNotificationDto notification) {
+        log.info("Получено событие из Kafka: {}", notification);
 
-        // формируем тему и текст письма
-        String subject = "";
-        String text = "";
-
-        switch (event.eventType()) {
-            case USER_CREATED:
-                subject = "Добро пожаловать!";
-                text = String.format("Здравствуйте, %s! Ваш аккаунт на сайте 'Мой Супер Сайт' был успешно создан.", event.name());
-                break;
-            case USER_DELETED:
-                subject = "Ваш аккаунт был удален";
-                text = String.format("Здравствуйте, %s! Ваш аккаунт был удалён с сайта 'Мой Супер Сайт'.", event.name());
-                break;
-            default:
-                log.warn("Получен неизвестный тип события: {}", event.eventType());
-                // Ничего не делаем, если тип события неизвестен
-                return;
-        }
-
-        // Отправляем email, используя наш EmailService
-        emailService.sendEmail(event.email(), subject, text);
+        emailService.sendEmail(
+                notification.to(),
+                notification.subject(),
+                notification.body()
+        );
     }
 }
